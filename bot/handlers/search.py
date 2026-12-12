@@ -10,7 +10,7 @@ from bot.texts import (
 )
 from bot.keyboards import back_menu, main_menu
 from bot.utils import get_iata_code
-from predictor import get_best_buy_date
+from analytics.predictor import get_best_buy_date
 
 router = Router()
 
@@ -98,7 +98,7 @@ async def process_date(message: Message, state: FSMContext) -> None:
 
     await message.answer(
         f"✈️ <b>{origin_name} → {dest_name}</b>, вылет {d:%d.%m.%y}\n\n"
-        f"🛒 Лучше покупать: <b>{rec.buy_date:%d.%m.%y}</b> ({rec.time_of_day})\n"
+        f"🛒 Лучше покупать: <b>{rec.buy_date:%d.%m.%Y}</b>\n"
         f"⏳ Примерно за {rec.days_before} дн. до вылета\n"
         f"💰 Ожидаемая цена: ~{rec.expected_price} ₽",
         reply_markup=main_menu()
