@@ -1,41 +1,26 @@
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import Message
 
-from bot.keyboards import routes_inline
+from bot.keyboards import main_menu
 from bot.states import BuyFlow
-from bot.texts import GREETING, ASK_DATE, ROUTE_WAIT, CANCELLED
+from bot.texts import GREETING, CANCELLED, ASK_DESTINATION
 
 router = Router()
-
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, state: FSMContext) -> None:
     await state.clear()
-    await state.set_state(BuyFlow.waiting_route)
-    await message.answer(GREETING, reply_markup=routes_inline())
-
+    await message.answer(GREETING, reply_markup=main_menu())
 
 @router.message(Command("cancel"))
+@router.message(F.text == "❌ Отмена")
 async def cmd_cancel(message: Message, state: FSMContext) -> None:
     await state.clear()
-    await message.answer(CANCELLED)
+    await message.answer(CANCELLED, reply_markup=main_menu())
 
-
-@router.message(BuyFlow.waiting_route)
-async def route_fallback(message: Message) -> None:
-    await message.answer(ROUTE_WAIT, reply_markup=routes_inline())
-
-
-@router.callback_query(BuyFlow.waiting_route, F.data.startswith("route:"))
-async def on_route(callback: CallbackQuery, state: FSMContext) -> None:
-    _, origin, destination = callback.data.split(":")
-    await state.update_data(origin=origin, destination=destination)
-    await state.set_state(BuyFlow.waiting_date)
-
-    await callback.message.edit_text(
-        f"Выбрано: <b>{origin} → {destination}</b>\n\n{ASK_DATE}",
-        reply_markup=None,
-    )
-    await callback.answer()
+@router.message(F.text == "✈️ Найти билет")
+async def start_search(message: Message, state: FSMContext) -> None:
+    await state.set_state(BuyFlow.waiting_destination)
+    await message.answer(ASK_DESTINATION, reply_markup=back_menu())
