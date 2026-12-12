@@ -6,7 +6,7 @@ from aiogram.types import Message
 
 from bot.states import BuyFlow
 from bot.texts import DATE_INVALID, DATE_PAST, NO_DATA
-from predictor import get_best_buy_date
+from analytics.predictor import get_best_buy_date
 
 router = Router()
 
@@ -50,7 +50,7 @@ async def on_date(message: Message, state: FSMContext) -> None:
 
     await message.answer(
         f"✈️ <b>{origin} → {destination}</b>, вылет {d:%d.%m.%Y}\n\n"
-        f"🛒 Лучше покупать: <b>{rec.buy_date:%d.%m.%Y}</b> ({rec.time_of_day})\n"
+        f"🛒 Лучше покупать: <b>{rec.buy_date:%d.%m.%Y}</b>\n"
         f"⏳ Примерно за {rec.days_before} дн. до вылета\n"
         f"💰 Ожидаемая цена: ~{rec.expected_price} ₽"
     )
