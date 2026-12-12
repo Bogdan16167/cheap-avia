@@ -9,7 +9,6 @@ from db.models import PriceHistory, Route
 @dataclass
 class BuyRecommendation:
     buy_date: date
-    time_of_day: str       # "утром" / "вечером"
     expected_price: int
     days_before: int
 
@@ -20,7 +19,7 @@ async def get_best_buy_date(
     departure_date: date,
 ) -> BuyRecommendation | None:
     """
-    Возвращает самую выгодную дату и время суток для покупки билета
+    Возвращает самую выгодную дату для покупки билета
     на основе истории цен из PostgreSQL.
     """
     async with async_session() as session:
@@ -41,28 +40,25 @@ async def get_best_buy_date(
         if not rows:
             return None
 
-        # Группируем по (сколько дней до вылета, время суток) и ищем минимальную среднюю цену
-        buckets: dict[tuple[int, str], list[int]] = {}
+        # Группируем по количеству дней до вылета и ищем минимальную среднюю цену
+        buckets: dict[int, list[int]] = {}
         for row in rows:
             days_left = (row.departure_date - row.recorded_at.date()).days
             if days_left < 0:
                 continue
-            period = "вечером" if row.recorded_at.hour >= 18 else "утром"
-            buckets.setdefault((days_left, period), []).append(row.price)
+            buckets.setdefault(days_left, []).append(row.price)
 
         if not buckets:
             return None
 
-        best_key, best_prices = min(
+        best_days_left, best_prices = min(
             buckets.items(),
             key=lambda item: sum(item[1]) / len(item[1]),
         )
-        best_days_left, best_period = best_key
         avg_price = int(sum(best_prices) / len(best_prices))
 
         return BuyRecommendation(
             buy_date=departure_date - timedelta(days=best_days_left),
-            time_of_day=best_period,
             expected_price=avg_price,
             days_before=best_days_left,
         )
